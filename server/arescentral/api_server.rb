@@ -39,6 +39,7 @@ module AresCentral
 
       set :threaded, false #false
       enable :cross_origin
+      set :host_authorization, { message: "Unrecognized server host." }
       #enable :sessions
     end    
     
