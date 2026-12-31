@@ -17,6 +17,10 @@ module AresCentral
         raise NotFoundError.new
       end
       
+      if (link.retired)
+        return { error: "Cannot use reset for a retired character." }
+      end
+      
       temp_password = Handle.random_password
       link.update(temp_password: temp_password)
       

@@ -22,9 +22,23 @@ module AresCentral
       expect { handler.handle }.to raise_exception(NotFoundError)
     end  
     
+    it "should fail if the link is retired" do
+      handler = ResetLinkPasswordHandler.new(@user, { "link_id" => "123" })
+      link1 = double
+      expect(link1).to receive(:retired) { true }
+      expect(link1).to receive(:id) { "123" }
+      expect(@user).to receive(:linked_chars) { [ link1 ] }
+      
+      expect(link1).to_not receive(:update)
+      
+      err = { error: "Cannot use reset for a retired character." }
+      expect(handler.handle).to eq err
+    end
+    
     it "should update link password" do
       handler = ResetLinkPasswordHandler.new(@user, { "link_id" => "123" })
       link1 = double
+      allow(link1).to receive(:retired) { false }
       expect(link1).to receive(:id) { "123" }
       expect(@user).to receive(:linked_chars) { [ link1 ] }
       expect(Handle).to receive(:random_password) { "NEW_PW" }
