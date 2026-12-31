@@ -11,8 +11,13 @@ module AresCentral
       @description = params["description"]
       @public_game = "#{params['public_game']}".to_bool
       @website = params["website"]
-      @activity = params["activity"].blank? ? {} : JSON.parse(params["activity"])
       @extras = params["extras"].blank? ? [] : params["extras"].split(" ").map { |e| e.downcase }
+      
+      begin 
+        @activity = params["activity"].blank? ? {} : JSON.parse(params["activity"])        
+      rescue
+        @activity = {}
+      end
     end
 
     def self.required_fields
@@ -43,7 +48,11 @@ module AresCentral
       
       if (!Game.statuses.include?(@status))
         return { status: "failure", error: "Invalid game status." }.to_json
-      end      
+      end     
+      
+      if (!Game.is_valid_activity?(@activity))
+        return { status: "failure", error: "Invalid activity" }.to_json
+      end
       
       if (@status != game.status)
         last_status_update = Time.now

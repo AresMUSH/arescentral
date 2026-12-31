@@ -9,7 +9,12 @@ module AresCentral
       @description = params["description"]
       @public_game = "#{params['public_game']}".to_bool
       @website = params["website"]
-      @activity = params["activity"].blank? ? {} : JSON.parse(params["activity"])
+      
+      begin
+        @activity = params["activity"].blank? ? {} : JSON.parse(params["activity"])
+      rescue
+        @activity = {}
+      end
     end
 
     def self.required_fields
@@ -31,14 +36,18 @@ module AresCentral
       
       if (!Game.statuses.include?(@status))
         return { status: "failure", error: "Invalid game status." }.to_json
-      end      
+      end
+      
+      if (!Game.is_valid_activity?(@activity))
+        return { status: "failure", error: "Invalid activity" }.to_json
+      end
         
       # A game with the same name, port, and host is surely 
       # the same game, so don't double-create it. It was probably
       # just reinstalled.
-      game = Game.all.select { |game| game.name == @name && game.host == @host && game.port == @port }.first
+      game = Game.all.select { |game| game.name == @name && game.host == @host && game.port.to_s == @port }.first
       if (game)
-        return { status: "success", data: { game_id: game.id.to_s, api_key: game.api_key } }.to_json
+        return { status: "failure", error: "Duplicate game registration. Contact AresCentral admin to fix this." }.to_json
       end
       
       game = Game.create(
@@ -51,7 +60,8 @@ module AresCentral
         public_game: @public_game,
         status: @status,
         activity: @activity,
-        last_ping: Time.now
+        last_ping: Time.now,
+        api_key: SecureRandom.uuid
       )
       
       { status: "success", data: { game_id: game.id.to_s, api_key: game.api_key } }.to_json

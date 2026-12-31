@@ -5,11 +5,11 @@ module AresCentral
 
     before do
       @params = {
-        "game_id" => 123,
-        "api_key" => 456,
+        "game_id" => "123",
+        "api_key" => "456",
         "name" => "Test Game", 
         "host" => "game.aresmush.com", 
-        "port" => 4201, 
+        "port" => "4201", 
         "category" => "Other",
         "status" => "Beta",
         "public_game" => true,
@@ -64,9 +64,8 @@ module AresCentral
     
       response = JSON.parse(@handler.handle)
     
-      expect(response["status"]).to eq "success"
-      expect(response["data"]["game_id"]).to eq "123"
-      expect(response["data"]["api_key"]).to eq "ABC"
+      expect(response["status"]).to eq "failure"
+      expect(response["error"].to eq "Duplicate game registration. Contact AresCentral admin to fix this."
     end
 
     it "should create game if everything OK" do

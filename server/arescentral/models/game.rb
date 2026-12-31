@@ -16,7 +16,7 @@ module AresCentral
     attribute :port, :type => DataType::Integer
     attribute :category
     attribute :website
-    attribute :api_key, :default => SecureRandom.uuid
+    attribute :api_key
     attribute :public_game, :type => DataType::Boolean, :default => false
     attribute :last_ping, :type => DataType::Time, :default => Time.now
     attribute :activity, :type => DataType::Hash, :default => {}
@@ -24,6 +24,8 @@ module AresCentral
     attribute :status
     attribute :wiki_archive
     attribute :old_id
+    
+    # Whether their subdomain is retired
     attribute :aressub_retired, :type => DataType::Boolean, :default => false
     attribute :last_status_update, :type => DataType::Time, :default => Time.now
 
@@ -58,11 +60,13 @@ module AresCentral
     
     def activity_points
       points = 0
+      return 0 if !Game.is_valid_activity?(self.activity)
+
       self.activity.each do |day, times|
         times.each do |time, samples|
           total = samples.inject(:+)
           avg = (total / samples.count.to_f).round
-        
+      
           if (avg >= 10)
             points = points + 2
           elsif (avg >= 5)
@@ -72,6 +76,7 @@ module AresCentral
           end
         end
       end
+    
       points
     end
   
@@ -126,6 +131,7 @@ module AresCentral
     end
   
     def average_logins(day, time)
+      return 0 if !Game.is_valid_activity?(self.activity)
       day_samples = (self.activity || {})[day.to_s] || {}
       samples = day_samples[time.to_s] || [ 0 ]
 
@@ -247,7 +253,7 @@ module AresCentral
         recently_updated: self.is_recently_updated,
         is_active: self.is_active?,
         extras: self.extras || [],
-        summary: self.description.length > 150 ? "#{self.description[0..150]}..." : self.description,
+        summary: self.description && self.description.length > 150 ? "#{self.description[0..150]}..." : self.description,
         aressub_retired: self.aressub_retired
       }
     end 
@@ -286,6 +292,33 @@ module AresCentral
           }}
         }
       }
+    end
+    
+    # Expect: {"0":{"0":[3,5]}}
+    def self.is_valid_activity?(activity_to_check)
+      begin
+        activity_to_check.each do |dayIndex, times|
+          day = Integer(dayIndex, 10)
+          return false if day > Game.activity_days.count - 1
+          return false if day < 0
+          times.each do |timeIndex, values|
+            time = Integer(timeIndex, 10)
+            return false if time > Game.activity_times.count - 1
+            return false if time < 0
+            return false if values.count == 0
+            return false if values.count > 500
+            values.each do |playerCount|
+              return false if !playerCount.is_a?(Numeric)
+              return false if playerCount < 0
+              return false if playerCount > 1000
+            end
+          end
+        end
+        return true
+      rescue Exception => ex
+        AresCentral.logger.warn "Invalid game activity: #{ex} #{activity_to_check}"
+        return false
+      end
     end
   end
 end

@@ -394,6 +394,60 @@ module AresCentral
         expect(@game.uses_plugin?("xxx")).to eq false
       end
       
-    end   
+    end  
+    
+    describe :is_valid_activity do
+      it "should accept a valid activity pattern" do
+        activity = { "0" => { "1" => [ 1, 2 ]}, "1" => { "2" => [ 2, 3, ], "3" => [ 1, 2, 3, 4 ]} }
+        expect(Game.is_valid_activity?(activity)).to eq true
+      end
+            
+      it "should fail if top level not a days hash" do
+        activity = [ 1, 2 ]
+        expect(Game.is_valid_activity?(activity)).to eq false
+      end
+      
+      it "should fail if top level has an invalid day" do
+        activity = { "9" => { "1" => [ 1, 2 ]} }
+        expect(Game.is_valid_activity?(activity)).to eq false
+
+        activity = { "A" => { "1" => [ 1, 2 ]} }
+        expect(Game.is_valid_activity?(activity)).to eq false
+      end
+
+      it "should fail if second level is not a times hash" do
+        activity = { "1" => [ 1, 2, ] }
+        expect(Game.is_valid_activity?(activity)).to eq false
+      end
+      
+      it "should fail if second level has an invalid time" do
+        activity = { "1" => { "9" => [ 1, 2 ]} }
+        expect(Game.is_valid_activity?(activity)).to eq false
+
+        activity = { "1" => { "A" => [ 1, 2 ]} }
+        expect(Game.is_valid_activity?(activity)).to eq false
+      end
+      
+      it "should fail if values is not an array" do
+        activity = { "1" => { "1" => { "3" => 4 } } }
+        expect(Game.is_valid_activity?(activity)).to eq false
+
+        activity = { "1" => { "1" => 4 } }
+        expect(Game.is_valid_activity?(activity)).to eq false
+      end
+
+      it "should fail if values are invalid numbers" do
+        activity = { "1" => { "1" => [ "A", 1 ] } }
+        expect(Game.is_valid_activity?(activity)).to eq false
+
+        activity = { "1" => { "1" => [ -2, 1 ] } }
+        expect(Game.is_valid_activity?(activity)).to eq false
+        
+        activity = { "1" => { "1" => [ 5, 100000000 ] } }
+        expect(Game.is_valid_activity?(activity)).to eq false
+      end
+
+
+    end 
   end
 end
