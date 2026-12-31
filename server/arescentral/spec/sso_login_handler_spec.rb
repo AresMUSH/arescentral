@@ -6,6 +6,10 @@ module AresCentral
 
     before do     
       @handle = double
+      allow(@handle).to receive(:forum_banned) { false }
+      allow(@handle).to receive(:login_lockout_time) { nil }
+      allow(@handle).to receive(:login_failures) { 0 }      
+      allow(@handle).to receive(:email) { "somebody@somewhere.com" }
     end
 
     it "should show fail if SSO request not found" do
@@ -32,10 +36,19 @@ module AresCentral
       err = { error: "Your forum privileges have been revoked. Contact the AresCentral admin if you believe this to be in error." }
       expect(handler.handle).to eq err
     end
+    
+    it "should fail if handle is locked out" do
+      body = { 'name' => "Jack", "password" => "Rose", "sso_request" => "123" }
+      expect(@handle).to receive(:login_lockout_time) { Time.now + 100 }.twice
+      puts Time.now ? Time.now : "Time is nil"
+      expect(Handle).to receive(:find_by_name).with("Jack") { @handle }
+      handler = SsoLoginHandler.new(body)
+      err = { error: "Too many failed logins. Try back later." }
+      expect(handler.handle).to eq err
+    end
       
     it "should fail if handle has no email" do
       body = { 'name' => "Jack", "password" => "Rose", "sso_request" => "123" }
-      allow(@handle).to receive(:forum_banned) { false }
       allow(@handle).to receive(:email) { nil }
       expect(Handle).to receive(:find_by_name).with("Jack") { @handle }
       handler = SsoLoginHandler.new(body)
@@ -45,10 +58,33 @@ module AresCentral
     
     it "should fail if password doesn't match" do
       body = { 'name' => "Jack", "password" => "Rose", "sso_request" => "123" }
-      allow(@handle).to receive(:forum_banned) { false }
+      expect(Handle).to receive(:find_by_name).with("Jack") { @handle }
+      expect(@handle).to receive(:compare_password).with("Rose") { false }
+      expect(@handle).to receive(:update).with(login_failures: 1)
+      handler = SsoLoginHandler.new(body)
+      err = { error: "Invalid username or password." }
+      expect(handler.handle).to eq err
+    end    
+    
+    it "should lock them out after too many login failures" do
+      body = { 'name' => "Jack", "password" => "Rose", "sso_request" => "123" }
       allow(@handle).to receive(:email) { "somebody@somewhere.com" }
       expect(Handle).to receive(:find_by_name).with("Jack") { @handle }
       expect(@handle).to receive(:compare_password).with("Rose") { false }
+      allow(@handle).to receive(:login_failures) { 5 }      
+      expect(@handle).to receive(:update).twice do |args|
+        time = args[:login_lockout_time]
+        count = args[:login_failures]
+        if time
+          expect(Time.now - time).to be < 0
+        end
+        if count
+          expect(count).to eq 0
+        end
+        if (!time && !count)
+          raise "Invalid update: #{args}"
+        end
+      end
       handler = SsoLoginHandler.new(body)
       err = { error: "Invalid username or password." }
       expect(handler.handle).to eq err
@@ -56,7 +92,6 @@ module AresCentral
     
     it "should succeed if pw matches" do
       body = { 'name' => "Jack", "password" => "Rose", "sso_request" => "123" }
-      allow(@handle).to receive(:forum_banned) { false }
       allow(@handle).to receive(:email) { "somebody@somewhere.com" }
       allow(@handle).to receive(:name) { "Jack" }
       allow(@handle).to receive(:id) { "111" }
@@ -65,6 +100,8 @@ module AresCentral
       allow(@handle).to receive(:image_url) { "myimage.jpg" }
       expect(Handle).to receive(:find_by_name).with("Jack") { @handle }
       expect(@handle).to receive(:compare_password).with("Rose") { true }
+      expect(@handle).to receive(:update).with(login_failures: 0)
+      expect(@handle).to receive(:update).with(login_lockout_time: nil)
       
       sso = double
       expect(SingleSignOn).to receive(:parse).with("123", Secrets.forum_secret) { sso }

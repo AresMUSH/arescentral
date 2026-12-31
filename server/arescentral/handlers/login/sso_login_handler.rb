@@ -26,10 +26,24 @@ module AresCentral
       if (handle.email.blank?)
         return { error: "The forum uses email registration, so you must have an email configured in your player handle settings. Go to 'My Account' on AresCentral to set one."}
       end
+            
+      if (handle.login_lockout_time && Time.now < handle.login_lockout_time)
+        return { error: "Too many failed logins. Try back later." }
+      end
       
       if (!handle.compare_password(@pw))
+        login_failures = handle.login_failures + 1
+        if (login_failures > 5)
+          login_failures = 0
+          handle.update(login_lockout_time: Time.now + 60*60)
+        end
+        handle.update(login_failures: login_failures)
+        
         return { error: "Invalid username or password." }
       end
+              
+      handle.update(login_failures: 0)
+      handle.update(login_lockout_time: nil)
       
       secret = Secrets.forum_secret
       sso = SingleSignOn.parse(@sso_request, secret)
