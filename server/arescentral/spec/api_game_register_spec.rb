@@ -52,11 +52,9 @@ module AresCentral
   
     it "should not create a new game if a duplicate exists" do
       game = double
-      expect(game).to receive(:id) { "123" }
       expect(game).to receive(:name) { "Test Game" }
       expect(game).to receive(:host) { "game.aresmush.com" }
       expect(game).to receive(:port) { 4201 }
-      expect(game).to receive(:api_key) { "ABC" }
       expect(Game).to receive(:all) { [ game ] }
     
       @handler = ApiGameRegisterCmd.new(@params)
@@ -65,7 +63,7 @@ module AresCentral
       response = JSON.parse(@handler.handle)
     
       expect(response["status"]).to eq "failure"
-      expect(response["error"].to eq "Duplicate game registration. Contact AresCentral admin to fix this."
+      expect(response["error"]).to eq "Duplicate game registration. Contact AresCentral admin to fix this."
     end
 
     it "should create game if everything OK" do
