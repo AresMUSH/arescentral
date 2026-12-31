@@ -33,15 +33,15 @@ module AresCentral
       handle = Handle.find_by_name(@name)
       if (handle)
         return { error: "Handle already exists." }
+      end      
+
+      if (@security_question.blank?) 
+        return { error: "Security question (favorite MU*) is required." }
       end
                         
       handle = Handle.create(name: @name, email: @email, security_question: @security_question, last_ip: @ip_addr)
       if (!handle)
         raise "Trouble creating handle."
-      end
-
-      if (@security_question.blank?) 
-        return { error: "Security question (favorite MU*) is required." }
       end
 
       handle.change_password(@password)
