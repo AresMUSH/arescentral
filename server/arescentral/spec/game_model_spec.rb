@@ -416,9 +416,15 @@ module AresCentral
       end
 
       it "should fail if second level is not a times hash" do
-        activity = { "1" => [ 1, 2, ] }
+        activity = { "1" => [ 1, 2 ] }
         expect(Game.is_valid_activity?(activity)).to eq false
       end
+      
+      it "should fail if second level is not a times hash" do
+        activity = { "1" => [ ] }
+        expect(Game.is_valid_activity?(activity)).to eq false
+      end
+      
       
       it "should fail if second level has an invalid time" do
         activity = { "1" => { "9" => [ 1, 2 ]} }

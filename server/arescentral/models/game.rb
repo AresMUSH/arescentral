@@ -297,10 +297,12 @@ module AresCentral
     # Expect: {"0":{"0":[3,5]}}
     def self.is_valid_activity?(activity_to_check)
       begin
+        return false if !activity_to_check.is_a?(Hash)
         activity_to_check.each do |dayIndex, times|
           day = Integer(dayIndex, 10)
           return false if day > Game.activity_days.count - 1
           return false if day < 0
+          return false if !times.is_a?(Hash)
           times.each do |timeIndex, values|
             time = Integer(timeIndex, 10)
             return false if time > Game.activity_times.count - 1
