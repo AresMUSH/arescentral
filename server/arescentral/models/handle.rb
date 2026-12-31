@@ -99,11 +99,11 @@ module AresCentral
     end
   
     def self.random_password
-      (0...8).map { (65 + rand(26)).chr }.join
+      SecureRandom. alphanumeric(15)
     end
     
     def self.random_link_code
-      (0...8).map { (33 + rand(94)).chr }.join
+      SecureRandom. alphanumeric(32)
     end 
     
     def self.hash_password(password)
@@ -121,6 +121,7 @@ module AresCentral
     
     def change_password(raw_password)
       self.update(password_hash: Handle.hash_password(raw_password))
+      self.update(auth_token: nil)
     end
 
     def save_upcase
@@ -155,7 +156,7 @@ module AresCentral
     end
     
     def reset_password
-      temp_password = (0...8).map { (65 + rand(26)).chr }.join
+      temp_password = Handle.random_password
       self.change_password temp_password
       self.update(login_failures: 0)
       self.update(login_lockout_time: nil)
