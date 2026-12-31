@@ -34,9 +34,9 @@ module AresCentral
         return { status: "failure", error: "Invalid API key." }.to_json
       end
     
-      link = handle.linked_chars.select { |c| c.game == game && c.char_id == @char_id }.first    
+      link = handle.linked_chars.select { |c| !c.retired && c.game == game && c.char_id == @char_id }.first    
       if (!link)
-        return { status: "failure", error: "That character is not linked to your handle." }.to_json
+        return { status: "failure", error: "No active linked character found." }.to_json
       end
     
       matched = link.temp_password == @password
