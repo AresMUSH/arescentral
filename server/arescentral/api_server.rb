@@ -19,7 +19,7 @@ module AresCentral
       
       AresCentral.logger.info "Server starting on #{port}"
 
-      Rack::Server.start({
+      Rackup::Server.start({
         app:    dispatch,
         server: server,
         Host:   host,

@@ -7,6 +7,8 @@ require 'sinatra'
 require 'ohm'
 require 'bcrypt'
 require 'logger'
+require "rackup"
+require "thin"
 
 require 'arescentral/authorization.rb'
 require 'arescentral/captcha.rb'
